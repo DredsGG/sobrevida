@@ -14,7 +14,7 @@
 //  - partida que o farm tocou NUNCA vai para o ranking (Ranking.submit* bloqueado + selo bloqueado pelo fundo).
 (() => {
   'use strict';
-  const VERSAO = '0.13.3';
+  const VERSAO = '0.13.4';
   // 0.12.2: marca de "já carregou" num Symbol (não aparece como nome no window)
   const MARCA = Symbol.for('sv.p');
   if (window[MARCA]) return;
@@ -177,17 +177,21 @@
     Moves: (v) => svObj(v) && svTem(v, 'BY_ID', 'poolFor', 'instance'),
     Game: (v) => svObj(v) && svTem(v, 'state', 'player', 'togglePause', 'startRun'),
     Rift: (v) => svObj(v) && svTem(v, 'inArena', 'timeLeft', 'enterRequest'),
-    Icons: (v) => svObj(v) && svTem(v, 'RARITY_BALL', 'TYPE_GLYPH', 'draw'),
+    // 0.13.4: no build 0f79e510c9 (23/11) Icons perdeu TYPE_GLYPH e ganhou installCss/html/url; draw(ctx, nome, x, y, tam) igual
+    Icons: (v) => svObj(v) && svTem(v, 'RARITY_BALL', 'draw') && (svTem(v, 'TYPE_GLYPH') || svTem(v, 'installCss', 'html')),
     EnemyMgr: (v) => svObj(v) && svTem(v, 'bossAlive', 'queryCircle', 'all'),
-    Coop: (v) => svObj(v) && svTem(v, 'mates', 'scaleHp', 'puppets'),
+    // 0.13.4: build 0f79e510c9 trocou scaleHp por scaleRate; active/mates/isHost (o que o piloto lê) seguem
+    Coop: (v) => svObj(v) && svTem(v, 'mates', 'puppets') && (svTem(v, 'scaleHp') || svTem(v, 'scaleRate', 'isHost')),
     World: (v) => svObj(v) && svTem(v, 'TS', 'biomeName', 'projectileBlock'),
     Shop: (v) => svObj(v) && svTem(v, 'dailyTms', 'tmPrice', 'buySkin'),
     Types: (v) => svObj(v) && svTem(v, 'CHART', 'mult', 'label'),
-    Touch: (v) => svObj(v) && svTem(v, 'safeArea', 'spot', 'stick'),
+    // 0.13.4: build 0f79e510c9 trocou stick por stickBase/STICK_DEF; safeArea/spot/active seguem
+    Touch: (v) => svObj(v) && svTem(v, 'safeArea', 'spot') && (svTem(v, 'stick') || svTem(v, 'stickBase', 'STICK_DEF')),
     RunUI: (v) => svObj(v) && svTem(v, 'pick', 'pickBond', 'reroll', 'showLevelUp'),
     Hazards: (v) => svObj(v) && svTem(v, 'inside', 'add', 'clear'),
     Orbs: (v) => svObj(v) && svTem(v, 'useSelected', 'SLOTS', 'use'),
-    Social: (v) => svObj(v) && svTem(v, 'room', 'createRoom', 'friends'),
+    // 0.13.4: build 0f79e510c9 tirou createRoom (a sala nasce por request/accept); room/me/friends seguem
+    Social: (v) => svObj(v) && svTem(v, 'room', 'friends') && (svTem(v, 'createRoom') || svTem(v, 'me', 'leaveRoom', 'acceptInvite')),
     Input: (v) => svObj(v) && svTem(v, 'axis', 'mouseWorld', 'held'),
     Combat: (v) => svObj(v) && svTem(v, 'tick', 'ghostCast', 'resolve'),
     Enemies: (v) => svObj(v) && svTem(v, 'BOSSES', 'TIERS', 'cast'),
@@ -246,7 +250,9 @@
     startMoveOf: (f, s) => svSoLe(s) && f.length === 1 && /\.DB\.save\b/.test(s) && /\.pstart\b/.test(s) && /\.pupg\b/.test(s) && !/pstart2/.test(s),
     startMove2Of: (f, s) => svSoLe(s) && f.length === 1 && /\.pstart2\b/.test(s) && /\.start2\b/.test(s),
     // 0.13.2: no build afdb307d50 vira "d => X.tms[d] && DEX_BY[d] ? X.tms[d] : reserva(d)" (tabela de TMs nova)
-    TM_OF: (f, s) => { const n = s.replace(/\s+/g, ''); return svSoLe(s) && f.length === 1 && (/^\(?\$\)?=>\$\[\$\]\|\|\[\]$/.test(n) || /^\(?\$\)?=>\$\.tms\[\$\]&&\$\.DEX_BY\[\$\]\?\$\.tms\[\$\]:\$\(\$\)$/.test(n)); },
+    // 0.13.4: no build 0f79e510c9 os identificadores locais deixaram de ser _0x… (viraram nomes curtos): aqui todo
+    // identificador solto (não membro) vira "$" antes de tirar os espaços (assim "async d" não gruda)
+    TM_OF: (f, s) => { const n = s.replace(/(^|[^\w$.])[A-Za-z_$][\w$]*/g, '$1$').replace(/\s+/g, ''); return svSoLe(s) && f.length === 1 && (/^\(?\$\)?=>\$\[\$\]\|\|\[\]$/.test(n) || /^\(?\$\)?=>\$\.tms\[\$\]&&\$\.DEX_BY\[\$\]\?\$\.tms\[\$\]:\$\(\$\)$/.test(n)); },
   };
   // primitivos, pela posição entre os valores primitivos do topo (na ordem em que o jogo cria) e validados pelo valor
   const SV_PRIM = { LIFT: { pos: 2, ok: (v) => v === 18 } };
@@ -265,7 +271,8 @@
         const f = d && d.value;
         if (typeof f !== 'function' || f.length !== 2) continue;
         let s; try { s = Function.prototype.toString.call(f); } catch (_) { continue; }
-        if (s.length > 6000 || !/\(\s*(_0x\w+)\s*,\s*_0x\w+\s*\)\s*\{\s*\1\s*=\s*\1\s*-\s*0x[0-9a-f]+/.test(s)) continue;
+        // 0.13.4: no build 0f79e510c9 os parâmetros deixaram de ser _0x… ("function(d,e){d=d-0x125;…")
+        if (s.length > 6000 || !/\(\s*([A-Za-z_$][\w$]*)\s*,\s*[A-Za-z_$][\w$]*\s*\)\s*\{\s*\1\s*=\s*\1\s*-\s*0x[0-9a-f]+/.test(s)) continue;
         if (achou) return null;   // dois candidatos: não arrisca
         achou = f;
       }
@@ -276,11 +283,17 @@
     let s = '';
     try { s = Function.prototype.toString.call(f); } catch (_) { return ''; }
     if (s.length > 20000) return '';
-    if (dec) s = s.replace(/\b_0x[0-9a-f]+\((0x[0-9a-f]+)(?:\s*,\s*'([^'\\]*)')?\)/g, (m, n, chave) => {
-      try { const r = chave == null ? dec(parseInt(n, 16)) : dec(parseInt(n, 16), chave); return typeof r === 'string' && !/['\\\n]/.test(r) ? "'" + r + "'" : m; } catch (_) { return m; }
+    // 0.13.4: no build 0f79e510c9 cada função chama o decodificador por um apelido curto de fora dela ("const hG=ee"),
+    // que a fonte da função não mostra: vale qualquer chamada solta (não membro) com um número hex só (e chave opcional).
+    // Só muda o texto usado para comparar; o decodificador só lê a própria tabela.
+    if (dec) s = s.replace(/(^|[^\w$.])([A-Za-z_$][\w$]*)\((0x[0-9a-f]+)(?:\s*,\s*'([^'\\]*)')?\)/g, (m, antes, nome, n, chave) => {
+      try { const r = chave == null ? dec(parseInt(n, 16)) : dec(parseInt(n, 16), chave); return typeof r === 'string' && !/['\\\n]/.test(r) ? antes + "'" + r + "'" : m; } catch (_) { return m; }
     });
     s = s.replace(/'([^'\\]*)'/g, (m, k) => (Object.prototype.hasOwnProperty.call(nomeDe, k) ? "'" + nomeDe[k] + "'" : m));
-    return s.replace(/\[\s*'([A-Za-z_$][\w$]*)'\s*\]/g, '.$1').replace(/\b_0x[0-9a-f]+\b/g, '$');
+    s = s.replace(/\[\s*'([A-Za-z_$][\w$]*)'\s*\]/g, '.$1');
+    // 0.13.4: chave real escrita como membro (b._ + 7 hex) também vira o nome lógico
+    s = s.replace(/\.([A-Za-z_$][\w$]*)/g, (m, k) => (Object.prototype.hasOwnProperty.call(nomeDe, k) ? '.' + nomeDe[k] : m));
+    return s.replace(/\b_0x[0-9a-f]+\b/g, '$');
   }
 
   // monta o mapa: todo nome lógico tem que cair em exatamente 1 chave real (e cada chave real em 1 nome só)
@@ -1097,9 +1110,9 @@
     } catch (e) { parou = 'falha:erro'; log('gacha', e); }
     const novos = Object.keys(ns.DB.save.owned || {}).filter((d) => !before.has(d)).map(Number);
     if (shiny) shinyResumo(ns);
-    ult.parou = parou;
-    if (parou && /^falha/.test(parou)) await limparFx();
+    if (parou && /^falha/.test(parou)) { try { await limparFx(); } catch (_) {} }
     if (pulls || (parou && /^falha/.test(parou))) act('gacha', { gen: gen0, n: pulls, novos: novos.slice(0, 4).map((d) => nome(ns, d)), nn: novos.length, sh: shinyNovo, modo: shiny ? 'shiny' : undefined, gens: shiny ? gens.slice(0, 12) : undefined, tem: shiny && M.shiny ? M.shiny.tem : undefined, de: shiny && M.shiny ? M.shiny.de : undefined, parou });
+    ult.parou = parou;   // só depois do registro da ação: o painel nunca mostra o motivo antes de a ação existir
     await voltar('gacha');
   }
 
@@ -1291,15 +1304,31 @@
   }
   async function fichaDe(ns, dex) {
     if (!open('scr-dex') && !await ir('dex')) return false;
-    const achar = () => [...document.querySelectorAll('#dex-grid .cell .no')].find((n) => parseInt(n.textContent, 10) === dex);
-    const naFicha = () => { const c = $('#dex-grid .cell.on .no'); return c && parseInt(c.textContent, 10) === dex && $('#dex-detail .mon-extra'); };
+    // 0.13.4: formas regionais (Braviary de Hisui = 500628) ficam na coleção com o número da base (628) e o nome
+    // traduzido; a busca pelo id interno não achava nada e a troca de parceiro falhava. Agora: busca pelo número que a
+    // tela mostra (m.num) e, se houver mais de uma célula com ele, casa pelo nome traduzido pelo próprio jogo (ns.T).
+    const m = ns.DEX_BY && ns.DEX_BY[dex];
+    const num = (m && +m.num) || dex;
+    let nomeTela = null; try { nomeTela = m && ns.T ? String(ns.T(m.name)).trim() : null; } catch (_) {}
+    // 0.13.4 (rodada 3): o nome só DESEMPATA células com o mesmo Nº; nunca recusa a célula única da base. Assim um nome
+    // escrito diferente na tela (idioma, tradução que chega depois) não trava a troca de um Pokémon comum.
+    //  · célula com o Nº e o nome traduzido igual → ela
+    //  · senão, a base (dex = Nº) com uma célula só com aquele Nº → ela
+    //  · senão (forma sem nome que bata, ou base com forma ao lado e nenhum nome igual) → nenhuma (não escolhe às cegas)
+    const escolher = () => {
+      const cels = [...document.querySelectorAll('#dex-grid .cell')].filter((c) => { const n = c.querySelector('.no'); return n && parseInt(n.textContent, 10) === num; });
+      if (nomeTela) { const c = cels.find((x) => { const b = x.querySelector('b'); return b && b.textContent.trim() === nomeTela; }); if (c) return c; }
+      return num === dex && cels.length === 1 ? cels[0] : null;
+    };
+    const achar = escolher;
+    const naFicha = () => { const on = $('#dex-grid .cell.on'); return !!on && on === escolher() && $('#dex-detail .mon-extra'); };
     if (!naFicha()) {
       const q = document.getElementById('dex-q');
-      if (!achar() && q) { q.value = String(dex); q.dispatchEvent(new Event('input')); M.dexBusca = true; }
+      if (!achar() && q) { q.value = String(num); q.dispatchEvent(new Event('input')); M.dexBusca = true; }
       await waitFor(achar, 2500);
       const n = achar();
       if (!n) return false;
-      n.closest('.cell').click();
+      n.click();
       await sleep(350);
     }
     return waitFor(naFicha, 2500);

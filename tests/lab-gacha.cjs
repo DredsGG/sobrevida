@@ -66,6 +66,7 @@ const roda = (k) => !SO || SO.includes(k);
   const src = fs.readFileSync(PIL, 'utf8');
   ok(/const SHINY_SEM_MAX = 3000;/.test(src), 'piloto: SHINY_SEM_MAX = 3000 (constante de uma linha)');
   const pil300 = path.join(os.tmpdir(), 'piloto-shiny-300.js');
+  process.on('exit', () => { try { fs.rmSync(pil300, { force: true }); } catch (_) {} });   // REGRA 13: o arquivo temporário some no fim
   fs.writeFileSync(pil300, src.replace('const SHINY_SEM_MAX = 3000;', 'const SHINY_SEM_MAX = 300;'));
   let r;
 
@@ -129,6 +130,7 @@ const roda = (k) => !SO || SO.includes(k);
   if (roda('h')) {
     r = await cena(b, PIL, eval(FALHA("e.replaceWith(e.cloneNode(true));")), {}, esperarAte(() => { const u = window.__st && window.__st.gachaUlt; return u && u.parou ? u : null; }, 120000));
     const ac = (r.fim.st.acts || []).find((x) => x.k === 'gacha');
+    if (process.env.DEBUG) console.log('   fim.st:', JSON.stringify(r.fim.st));
     ok(!!r.r && r.r.parou === 'falha:animacao' && r.r.n === 0 && !!ac && ac.a.parou === 'falha:animacao', `h. botões que não respondem: parou="${r.r && r.r.parou}" depois de 2 falhas seguidas, 0 tiros, t1 ${r.fim.t1}`);
     r = await cena(b, PIL, eval(FALHA("e.id = 'x-' + id;")), {}, esperarAte(() => { const u = window.__st && window.__st.gachaUlt; return u && u.parou ? u : null; }, 60000));
     ok(!!r.r && r.r.parou === 'falha:botao', `h. botão que sumiu: parou="${r.r && r.r.parou}"`);

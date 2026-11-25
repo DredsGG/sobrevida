@@ -129,13 +129,18 @@ module.exports = { servirJogo, arquivo, nsInit, lerMapa, marcarHost, marcadorHos
 if (require.main === module) (async () => {
   const GAME = path.resolve(process.argv[2] || PADRAO);
   fs.mkdirSync(GAME, { recursive: true });
-  for (const p of ['/index.html', '/version.json']) console.log(p, (await arquivo(GAME, p, true)) ? 'ok' : 'FALHOU');
+  // 0.13.4: sai com erro se o essencial não baixar (index.html, version.json, app.min.js, CSS, fontes e scripts do index)
+  const ruins = [];
+  for (const p of ['/index.html', '/version.json']) { const f = await arquivo(GAME, p, true); console.log(p, f ? 'ok' : 'FALHOU'); if (!f) ruins.push(p); }
+  if (ruins.length) { console.error('FALHOU: ' + ruins.join(' ')); process.exit(1); }
   const html = fs.readFileSync(path.join(GAME, 'index.html'), 'utf8');
   const refs = [...html.matchAll(/(?:src|href)=["']([^"'#]+)["']/g)].map((m) => m[1]).filter((u) => !/^(https?:|data:|mailto:|\/\/)/.test(u));
-  for (const u of new Set(refs)) { const p = '/' + u.replace(/^\.?\//, '').split('?')[0]; const f = await arquivo(GAME, p, true); console.log(p, f ? 'ok' : (permitido(p) ? 'FALHOU' : 'fora da lista')); }
+  for (const u of new Set(refs)) { const p = '/' + u.replace(/^\.?\//, '').split('?')[0]; const f = await arquivo(GAME, p, true); console.log(p, f ? 'ok' : (permitido(p) ? 'FALHOU' : 'fora da lista')); if (!f && permitido(p) && /\.(js|css|ttf|otf|woff2?)$/.test(p)) ruins.push(p); }
   const app = path.join(GAME, 'js', 'app.min.js');
   const v = (html.match(/app\.min\.js\?v=([0-9a-f]+)/) || [])[1];
   console.log('index.html pede app.min.js?v=' + v);
   console.log('version.json:', fs.readFileSync(path.join(GAME, 'version.json'), 'utf8').trim());
-  if (fs.existsSync(app)) console.log('app.min.js', fs.statSync(app).size, 'bytes sha256', hash(app));
-})();
+  if (fs.existsSync(app)) console.log('app.min.js', fs.statSync(app).size, 'bytes sha256', hash(app)); else ruins.push('/js/app.min.js');
+  if (!v) ruins.push('index.html sem app.min.js?v=');
+  if (ruins.length) { console.error('FALHOU: ' + ruins.join(' ')); process.exit(1); }
+})().catch((e) => { console.error(e); process.exit(1); });

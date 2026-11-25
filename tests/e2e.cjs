@@ -19,10 +19,11 @@ const ate = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() 
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-'));
+  process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} });   // REGRA 13: o perfil some no fim, mesmo com falha
   let release = { status: 404, body: '{}' };
   const ctx = await chromium.launchPersistentContext(dir, {
     headless: true, channel: 'chromium', viewport: { width: 1366, height: 768 }, locale: 'pt-BR',
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=pt-BR'],
+    args: ['--mute-audio', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=pt-BR'],
   });
   await ctx.route('https://api.github.com/**', (r) => r.fulfill({ status: release.status, contentType: 'application/json', body: release.body }));
   await ctx.route('https://pokesurvivor.com/**', async (r) => {

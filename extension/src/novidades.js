@@ -2,6 +2,11 @@
 // Frases curtas, do ponto de vista de quem usa. Aparece uma vez, na primeira abertura depois da atualização.
 globalThis.SV_NOVIDADES = {
   pt: {
+    '0.13.4': [
+      "Volta a funcionar com as atualizações do jogo de 23 e de 25/11: a Sobrevida não reconhecia algumas partes do jogo que mudaram por dentro, e o farm ficava parado com \"O jogo mudou\".",
+      "Gacha: quando o gacha para por falha da tela, o motivo da parada sempre chega ao painel (antes podia não aparecer).",
+      "A troca de parceiro funciona com as formas regionais (como o Braviary de Hisui): antes o farm não achava a ficha delas na coleção e parava de gastar moedas.",
+    ],
     '0.13.3': [
       "A partida não trava mais no Cassino da Equipe Rocket: o farm sai na hora pelo botão \"Sair\" e nunca aposta.",
       "Escolha de item no formato novo do jogo (até 4 itens): fica com o melhor, troca o pior, e itens de moeda (Moneda Amuleto, Incienso Suerte, Amuleto Exp.) vêm primeiro. Antes ele recusava todo item que já conhecia.",
@@ -158,6 +163,11 @@ globalThis.SV_NOVIDADES = {
     ],
   },
   en: {
+    '0.13.4': [
+      "Works again with the game updates of Nov 23 and Nov 25: Sobrevida did not recognize some game parts that changed inside, and the farm stood still with \"The game changed\".",
+      "Gacha: when the gacha stops because the screen failed, the reason always reaches the panel (it could go missing before).",
+      "Partner switching works with regional forms (like Hisuian Braviary): the farm could not find their page in the collection and stopped spending coins.",
+    ],
     '0.13.3': [
       "The run no longer stalls in the Team Rocket Casino: the farm leaves right away with the \"Exit\" button and never bets.",
       "Item choice in the game's new layout (up to 4 items): keeps the best, swaps the worst, and coin items (Amulet Coin, Luck Incense, Exp. Charm) come first. It used to turn down every item it already knew.",
@@ -314,6 +324,11 @@ globalThis.SV_NOVIDADES = {
     ],
   },
   es: {
+    '0.13.4': [
+      "Vuelve a funcionar con las actualizaciones del juego del 23 y del 25/11: Sobrevida no reconocía algunas partes del juego que cambiaron por dentro, y el farm se quedaba parado con \"El juego cambió\".",
+      "Gacha: cuando el gacha se detiene por un fallo de la pantalla, el motivo siempre llega al panel (antes podía no aparecer).",
+      "El cambio de compañero funciona con las formas regionales (como Braviary de Hisui): antes el farm no encontraba su ficha en la colección y dejaba de gastar monedas.",
+    ],
     '0.13.3': [
       "La partida ya no se queda en el Casino del Team Rocket: el farm sale enseguida con el botón \"Salir\" y nunca apuesta.",
       "Elección de objeto en el formato nuevo del juego (hasta 4 objetos): se queda con el mejor, cambia el peor y los objetos de monedas (Moneda Amuleto, Incienso Suerte, Amuleto Exp.) van primero. Antes rechazaba todo objeto que ya conocía.",

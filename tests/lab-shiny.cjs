@@ -69,7 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(fim.partnerShiny && jogou && jogou.dex === info.d1 && jogou.shiny, 'o novo parceiro ficou na versão shiny e a partida usa ele shiny');
     console.log('  trilha (parceiro:partnerShiny) durante a rotina:', fim.trilha.join(' → '));
   }
-  await p.screenshot({ path: `shiny-${CASO}.png` });
+  require('fs').mkdirSync(require('path').join(__dirname, '..', 'out'), { recursive: true }); await p.screenshot({ path: require('path').join(__dirname, '..', 'out', `shiny-${CASO}.png`) });   // 0.13.4: em out/, fora da raiz
   await b.close();
   console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO PASSOU');
   process.exit(falhas ? 1 : 0);

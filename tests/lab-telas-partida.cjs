@@ -44,7 +44,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let i = 0; i < 160 && !jogando; i++) { await sleep(500); jogando = await p.evaluate(() => window.__NS.Game.state === 'playing' && !!window.__NS.Game.player); }
   ok(jogando, 'a partida começou com o farm');
   const estado = () => p.evaluate(() => { const N = window.__NS, pl = N.Game.player; return { st: N.Game.state, t: Math.round((N.Game.st && N.Game.st.time) || 0), lvl: pl && pl.level, dex: pl && pl.mon.dex, moves: pl ? pl.moves.map((m) => m.id).join(',') : '', telas: window.__telas, log: ((window.__st || {}).acts || []).slice(-3).map((a) => a.k) }; });
-  const seguiu = async (ms) => { const a = await estado(); await sleep(ms); const z = await estado(); return { a, z, andou: z.t > a.t }; };
+  // 0.13.4: espera o tempo da partida andar por até ms (a carta de nível pode pausar boa parte da janela; partida travada continua falhando)
+  const seguiu = async (ms) => { const a = await estado(); let z = a; for (let w = 0; w < ms && !(z.t > a.t); w += 500) { await sleep(500); z = await estado(); } return { a, z, andou: z.t > a.t }; };
   const vivo = () => p.evaluate(() => { const pl = window.__NS.Game.player; if (pl) { pl.hp = pl.maxHp || pl.hp; } });   // a partida de teste não acaba antes do nível 20
   if (SO.includes('poder')) {
     const antes = await estado();
@@ -54,8 +55,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     console.log('  poder:', JSON.stringify(t));
     ok(t.length > 0, 'a marca de poder do jogo abriu scr-power');
     ok(t.length > 0 && t.every((x) => x.ms != null && x.ms < 4000), `o farm escolheu o poder e a tela fechou (${t.map((x) => x.ms).join(',')} ms)`);
-    const s = await seguiu(3000);
-    ok(s.andou && /playing|held/.test(s.z.st), `a partida seguiu depois do poder (estado ${s.z.st}, tempo ${s.a.t} → ${s.z.t})`);
+    // 0.13.4: levelup também vale (a carta de nível pode abrir logo depois; o que importa é o tempo andar e o scr-power ter fechado)
+    const s = await seguiu(8000);
+    ok(s.andou && /playing|held|levelup/.test(s.z.st), `a partida seguiu depois do poder (estado ${s.z.st}, tempo ${s.a.t} → ${s.z.t})`);
     void antes;
   }
   if (SO.includes('esquecer')) {
@@ -69,7 +71,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // um nível subido nesses 6 s pode ACRESCENTAR golpe (cartas do nível); o que não pode é sumir um golpe de antes
     const depoisG = d.moves.split(',');
     ok(antes.moves.split(',').filter(Boolean).every((m) => depoisG.includes(m)), `nenhum golpe foi esquecido (${antes.moves} → ${d.moves})`);
-    const s = await seguiu(3000);
+    const s = await seguiu(8000);
     ok(s.andou && /playing|held|levelup/.test(s.z.st), `a partida seguiu depois do esquecer (estado ${s.z.st})`);
   }
   if (SO.includes('evo')) {
@@ -81,7 +83,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(t.length > 0, 'a tela de evolução/forma (scr-evo) abriu na partida de verdade');
     ok(t.length > 0 && t.every((x) => x.ms != null && x.ms < 4000), `o farm escolheu e a tela fechou (${t.map((x) => x.ms).join(',')} ms)`);
     ok(t.length > 0 && t.every((x) => x.dexDepois === x.dex), 'o parceiro continuou o mesmo Pokémon ("não mudar")');
-    const s = await seguiu(3000);
+    const s = await seguiu(8000);
     ok(s.andou && /playing|held|levelup/.test(s.z.st), `a partida seguiu depois da evolução (estado ${s.z.st}, tempo ${s.a.t} → ${s.z.t})`);
   }
   await b.close();

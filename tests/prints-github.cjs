@@ -9,8 +9,10 @@ fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 (async () => {
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'svp-')), { headless: true, channel: 'chromium', viewport: { width: 1366, height: 768 }, locale: 'en-US',
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=en-US', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+  const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'svp-'));
+  process.on('exit', () => { try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (_) {} });   // REGRA 13: o perfil some no fim, mesmo com falha
+  const ctx = await chromium.launchPersistentContext(perfil, { headless: true, channel: 'chromium', viewport: { width: 1366, height: 768 }, locale: 'en-US',
+    args: ['--mute-audio', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=en-US', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   await jl.servirJogo(ctx, GAME);   // jogo local + Firebase, ice, GitHub e afins simulados
   await sleep(1500);
   const page = await ctx.newPage();

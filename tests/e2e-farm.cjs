@@ -17,8 +17,9 @@ const esperar = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now
 const CT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'svf-'));
+  process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} });   // REGRA 13: o perfil some no fim, mesmo com falha
   const ctx = await chromium.launchPersistentContext(dir, { headless: true, channel: 'chromium', viewport: { width: 1366, height: 768 }, locale: 'pt-BR',
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=pt-BR', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+    args: ['--mute-audio', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=pt-BR', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   let selos = 0, outros = 0;   // selos = pedidos de selo/envio que chegaram à rede; outros = o resto do mesmo servidor
   await ctx.route('https://ice.pokesurvivor.com/**', (r) => { if (/\/v1\/(seal|run\/|rank\/submit)/.test(r.request().url())) selos++; else outros++; r.fulfill({ status: 200, contentType: 'application/json', body: '{"s":1,"g":"0"}' }); });
   await jl.servirJogo(ctx, GAME, { semIce: true });

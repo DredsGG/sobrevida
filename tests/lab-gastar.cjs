@@ -114,7 +114,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(!g.sobra, 'moedas gastáveis zeradas antes da partida (inclusive as que o gacha devolveu)');
     ok(fim.coins >= Math.min(1500, PISO), 'a reserva ficou guardada');
   }
-  await p.screenshot({ path: `gastar-${CASO}.png` });
+  require('fs').mkdirSync(require('path').join(__dirname, '..', 'out'), { recursive: true }); await p.screenshot({ path: require('path').join(__dirname, '..', 'out', `gastar-${CASO}.png`) });   // 0.13.4: em out/, fora da raiz
   await b.close();
   console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO PASSOU');
   process.exit(falhas ? 1 : 0);
