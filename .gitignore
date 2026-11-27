@@ -1,5 +1,6 @@
 node_modules/
 tests/.game
 tests/prints/
+tests/site/
 out/
 __pycache__/

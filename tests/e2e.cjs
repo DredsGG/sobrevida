@@ -1,14 +1,15 @@
 // Sobrevida — teste E2E em Chromium com a extensão carregada de verdade.
-// O PokéSurvivor é simulado por tests/site/index.html (mesmos IDs e mesma regra do teste de js/ui/test.js do jogo,
-// CSS, fonte e sprites vêm do repositório público do jogo, sem cópia aqui; pasta em GAME_DIR ou tests/.game),
-// com empate sorteado), servido no endereço real https://pokesurvivor.com/ por interceptação. GitHub simulado.
+// O teste de personalidade do PokéSurvivor é simulado por uma página GERADA NA HORA a partir do jogo espelhado
+// (tests/site-teste.cjs: telas do index.html do espelho, perguntas, pesos e iniciais lidos do jogo, regra conferida contra a
+// do jogo; pasta temporária apagada no fim; nada do jogo no repositório). CSS, fonte e sprites vêm do espelho (GAME_DIR ou
+// tests/.game). Servida no endereço real https://pokesurvivor.com/ por interceptação. GitHub simulado.
 // Uso: node tests/e2e.cjs [pasta-da-extensao] [pasta-de-prints]   (GAME_DIR=<clone de JPTER78/pokesurvivor>)
 const path = require('path'), fs = require('fs'), os = require('os');
 const { chromium } = require('playwright');
-const jl = require('./espelhar-jogo.cjs');   // 0.12.3: jogo local (testes/.game) + objeto do jogo pelo mapa.js
+const jl = require('./espelhar-jogo.cjs');   // 0.12.3: jogo local (tests/.game) + objeto do jogo pelo mapa.js
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'extension'));
 const SHOTS = path.resolve(process.argv[3] || path.join(__dirname, 'prints'));
-const SITE = path.join(__dirname, 'site');
+let SITE = null;   // pasta temporária com a página gerada (tests/site-teste.cjs)
 const GAME = path.resolve(process.env.GAME_DIR || path.join(__dirname, '.game'));
 fs.mkdirSync(SHOTS, { recursive: true });
 const ST = JSON.parse(fs.readFileSync(path.join(EXT, 'src', 'dados.js'), 'utf8').match(/starters: \[([\s\S]*?)\n  \],/)[0].replace(/^starters: /, '').replace(/,\n  \],$/, ']'));
@@ -18,6 +19,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ate = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await fn()) return true; } catch (_) {} await sleep(150); } return false; };
 
 (async () => {
+  // 2026-11-27: a página do teste sai do espelho na hora; sem o que precisa, o e2e para aqui com o motivo (sem cópia guardada)
+  try { const g = await require('./site-teste.cjs').gerarSite(GAME); SITE = g.dir; console.log(`  página do teste gerada do espelho: ${g.perguntas} perguntas, ${g.iniciais} iniciais`); }
+  catch (e) { console.error('❌ ' + e.message); process.exit(1); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-'));
   process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} });   // REGRA 13: o perfil some no fim, mesmo com falha
   let release = { status: 404, body: '{}' };
@@ -30,7 +34,7 @@ const ate = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() 
     const u = new URL(r.request().url());
     let f = path.join(SITE, decodeURIComponent(u.pathname));
     if (u.pathname.endsWith('/')) f = path.join(f, 'index.html');
-    // CSS, fonte e sprites do jogo (testes/.game; ESPELHAR=1 busca o que faltar). 0.12.3: [\\/] para valer também no Windows
+    // CSS, fonte e sprites do jogo (tests/.game; ESPELHAR=1 busca o que faltar). 0.12.3: [\\/] para valer também no Windows
     if (!/[\\/]index\.html$/.test(f)) f = await jl.arquivo(GAME, u.pathname, process.env.ESPELHAR === '1');
     if (!f || !(f.startsWith(SITE) || f.startsWith(GAME)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     const ct = f.endsWith('.html') ? 'text/html' : f.endsWith('.css') ? 'text/css' : f.endsWith('.png') ? 'image/png' : f.endsWith('.ttf') ? 'font/ttf' : 'application/octet-stream';
